@@ -670,6 +670,18 @@ function linearUserCss() {
   ].join('\n')
 }
 
+// The README shows each import line in a code block under its bold variant name.
+// Rewrite those blocks so they always match the generated JSON.
+function linearReadme() {
+  const path = join(ROOT, 'linear', 'README.md')
+  const content = VARIANT_ORDER.reduce((readme, variant) => {
+    const pattern = new RegExp(`(\\*\\*${NAMES[variant]}\\*\\*\\n\\n(\\s*)\`\`\`\\n)\\s*.*\\n`)
+    if (!pattern.test(readme)) throw new Error(`linear/README.md: no import block for ${NAMES[variant]}`)
+    return readme.replace(pattern, (_, head, indent) => `${head}${indent}${JSON.stringify(linearTheme({ variant }))}\n`)
+  }, readFileSync(path, 'utf8'))
+  return write({ path, content })
+}
+
 // A custom theme per variant, imported by hand. The userstyle follows the system.
 function buildLinear() {
   return [
@@ -680,6 +692,7 @@ function buildLinear() {
       }),
     ),
     write({ path: join(ROOT, 'linear', 'gh44.user.css'), content: linearUserCss() }),
+    linearReadme(),
   ]
 }
 
