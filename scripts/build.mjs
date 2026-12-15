@@ -39,6 +39,71 @@ function write({ path, content }) {
   return path
 }
 
+// A square RGB PNG. colorAt(x, y) returns [r, g, b].
+function png({ size, colorAt }) {
+  const row = (y) => Buffer.from([0, ...Array.from({ length: size }, (_, x) => colorAt(x, y)).flat()])
+  const raw = Buffer.concat(Array.from({ length: size }, (_, y) => row(y)))
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(data.length)
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(body))
+    return Buffer.concat([length, body, crc])
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(size, 0)
+  header.writeUInt32BE(size, 4)
+  header.set([8, 2, 0, 0, 0], 8)
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+// An uncompressed (stored) zip with a fixed date, so builds are byte-identical.
+// files is a list of { name, data }.
+function zip(files) {
+  const DOS_DATE_1980_01_01 = 0x21
+  const locals = []
+  const centrals = []
+  let offset = 0
+  for (const { name, data } of files) {
+    const nameBytes = Buffer.from(name)
+    const fields = Buffer.alloc(26)
+    fields.writeUInt16LE(20, 0) // version needed
+    fields.writeUInt16LE(0, 2) // flags
+    fields.writeUInt16LE(0, 4) // method: stored
+    fields.writeUInt16LE(0, 6) // time
+    fields.writeUInt16LE(DOS_DATE_1980_01_01, 8)
+    fields.writeUInt32LE(crc32(data), 10)
+    fields.writeUInt32LE(data.length, 14)
+    fields.writeUInt32LE(data.length, 18)
+    fields.writeUInt16LE(nameBytes.length, 22)
+    fields.writeUInt16LE(0, 24) // extra length
+    const local = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), fields, nameBytes, data])
+    const central = Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4) // version made by
+    fields.copy(central, 6)
+    // Comment, disk, internal and external attributes stay 0.
+    central.writeUInt32LE(offset, 42)
+    locals.push(local)
+    centrals.push(Buffer.concat([central, nameBytes]))
+    offset += local.length
+  }
+  const directory = Buffer.concat(centrals)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(files.length, 8)
+  end.writeUInt16LE(files.length, 10)
+  end.writeUInt32LE(directory.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...locals, directory, end])
+}
+
 // 16 ANSI colors shared by Zed's terminal and Warp.
 
 function ansi({ variant }) {
@@ -420,6 +485,293 @@ function buildSlack() {
   )
 }
 
+// ---------------------------------------------------------------- Telegram
+
+// Telegram Desktop's .tdesktop-theme: a zip with colors.tdesktop-theme (`key: #rrggbbaa;`
+// lines) and a chat background. Keys left out keep Telegram's defaults, and many
+// defaults point at other keys, so this sets the base keys plus every default that
+// is a fixed light color. Calls, the media viewer and other dark-only screens keep theirs.
+// Actions are sky, like Herdr. The open chat is a quiet step up, like Slack's active item.
+// Unread badges are clay, like Slack's mention badge: gh44 Light's deep clay with light text.
+function telegramColors({ variant }) {
+  const c = VARIANTS[variant]
+  const isDark = variant === 'dark'
+  const accent = c.sky
+  const onAccent = c.bg
+  const unread = VARIANTS.light.clay
+  const onUnread = VARIANTS.light.bg
+  const toward = (from, to, amount) => mix({ from, to, amount })
+  const a = (color, amount) => alpha({ color, amount })
+  const accentOver = toward(accent, c.fg, 0.1)
+  const accentRipple = toward(accent, c.fg, 0.2)
+  const msgInBg = c.surface
+  const msgOutBg = toward(c.surface, accent, isDark ? 0.18 : 0.14)
+  const msgOutAccentSoft = toward(msgOutBg, accent, 0.35)
+  const shadow = a('#000000', isDark ? 0.3 : 0.08)
+  // Toasts stay dark in both variants, like Telegram's own.
+  const toast = VARIANTS.dark
+  const peers = [c.red, c.sage, c.ochre, c.sky, c.lavender, c.rose, c.seafoam, c.clay]
+  const files = [c.sky, c.sage, c.red, c.ochre]
+  const fileDark = (hue) => toward(hue, c.bg, 0.15)
+
+  return {
+    // Window
+    windowBg: c['bg-subtle'],
+    windowFg: c.fg,
+    windowBgOver: c['surface-hover'],
+    windowBgRipple: c['surface-active'],
+    windowSubTextFg: c['fg-subtle'],
+    windowSubTextFgOver: c['fg-subtle'],
+    windowBoldFg: c.fg,
+    windowBoldFgOver: c.fg,
+    windowBgActive: accent,
+    windowFgActive: onAccent,
+    windowActiveTextFg: accent,
+    windowShadowFgFallback: c['bg-subtle'],
+    shadowFg: shadow,
+    // Buttons
+    activeButtonBgOver: accentOver,
+    activeButtonBgRipple: accentRipple,
+    activeButtonSecondaryFg: toward(onAccent, accent, 0.3),
+    activeLineFg: accent,
+    activeLineFgError: c.red,
+    lightButtonBgOver: toward(c['bg-subtle'], accent, 0.12),
+    lightButtonBgRipple: toward(c['bg-subtle'], accent, 0.22),
+    attentionButtonFg: c.red,
+    attentionButtonFgOver: c.red,
+    attentionButtonBgOver: toward(c['bg-subtle'], c.red, 0.12),
+    attentionButtonBgRipple: toward(c['bg-subtle'], c.red, 0.22),
+    // Menus, scroll bars, inputs
+    menuBg: c.surface,
+    menuBgOver: c['surface-hover'],
+    menuBgRipple: c['surface-active'],
+    menuIconFg: c['fg-subtle'],
+    menuIconFgOver: c['fg-muted'],
+    menuSubmenuArrowFg: c['fg-muted'],
+    menuFgDisabled: c['fg-disabled'],
+    menuSeparatorFg: c.border,
+    scrollBarBg: a(c.fg, 0.25),
+    scrollBarBgOver: a(c.fg, 0.4),
+    scrollBg: a(c.fg, 0.08),
+    scrollBgOver: a(c.fg, 0.14),
+    smallCloseIconFg: c['fg-faint'],
+    smallCloseIconFgOver: c['fg-subtle'],
+    placeholderFgActive: c['fg-faint'],
+    inputBorderFg: c.border,
+    filterInputBorderFg: accent,
+    filterInputActiveBg: c.surface,
+    filterInputInactiveBg: c.surface,
+    checkboxFg: c['fg-faint'],
+    sliderBgInactive: c.border,
+    tooltipBg: c.surface,
+    tooltipFg: c['fg-muted'],
+    tooltipBorderFg: c.border,
+    // Title bar
+    titleBg: c['bg-subtle'],
+    titleButtonFg: c['fg-subtle'],
+    titleButtonBgOver: c['surface-hover'],
+    titleButtonFgOver: c['fg-muted'],
+    titleButtonCloseBgOver: c.red,
+    titleFg: c['fg-subtle'],
+    titleFgActive: c['fg-muted'],
+    trayCounterBgMute: c['fg-faint'],
+    // Boxes and lists
+    boxTextFgGood: c.sage,
+    secretChatFg: c.sage,
+    boxTextFgError: c.red,
+    boxTitleFg: c.fg,
+    boxTitleAdditionalFg: c['fg-subtle'],
+    boxDividerBg: c.bg,
+    paymentsTipActive: c.sage,
+    callArrowFg: c.sage,
+    callArrowMissedFg: c.red,
+    // Chat list
+    dialogsDraftFg: c.red,
+    dialogsSendingIconFg: c['fg-faint'],
+    dialogsSentIconFg: c.sage,
+    dialogsSentIconFgOver: c.sage,
+    dialogsUnreadBg: unread,
+    dialogsUnreadFg: onUnread,
+    dialogsUnreadBgMuted: c['fg-faint'],
+    dialogsArchiveFg: c['fg-muted'],
+    dialogsArchiveFgOver: c['fg-muted'],
+    dialogsOnlineBadgeFg: c.sage,
+    dialogsBgActive: c['surface-active'],
+    dialogsNameFgActive: c.fg,
+    dialogsDateFgActive: c['fg-subtle'],
+    dialogsTextFgActive: c['fg-muted'],
+    dialogsTextFgServiceActive: accent,
+    dialogsDraftFgActive: c.red,
+    dialogsVerifiedIconBgActive: accent,
+    dialogsVerifiedIconFgActive: onAccent,
+    dialogsSendingIconFgActive: c['fg-faint'],
+    dialogsSentIconFgActive: c.sage,
+    dialogsUnreadBgActive: unread,
+    dialogsUnreadBgMutedActive: c['fg-faint'],
+    dialogsUnreadFgActive: onUnread,
+    dialogsOnlineBadgeFgActive: c.sage,
+    dialogsScamFgActive: c.red,
+    dialogsRippleBgActive: c.border,
+    dialogsMentionIconFg: unread,
+    dialogsReactionIconFg: c.red,
+    dialogsPollIconFg: c.lavender,
+    searchedBarBg: c.bg,
+    searchedTextMatchBg: c.ochre,
+    searchedTextMatchFg: c.bg,
+    searchedTextCurrentMatchBg: c.clay,
+    searchedTextCurrentMatchFg: c.bg,
+    // Folders sidebar, like Slack's rail: grey icons, the open folder raised and in fg.
+    // The badge text matches its fill, so a folder with unread chats shows a dot, not a count.
+    // Muted badges share that text color, so they are the same dot.
+    sideBarBg: c.bg,
+    sideBarBgActive: c['surface-active'],
+    sideBarBgRipple: c.border,
+    sideBarTextFg: c['fg-subtle'],
+    sideBarTextFgActive: c.fg,
+    sideBarIconFg: c['fg-subtle'],
+    sideBarIconFgActive: c.fg,
+    sideBarBadgeBg: unread,
+    sideBarBadgeBgMuted: unread,
+    sideBarBadgeFg: unread,
+    mainMenuCoverBg: c.surface,
+    mainMenuCloudBg: accentRipple,
+    // Emoji and stickers
+    emojiPanBg: c.surface,
+    emojiPanCategories: c.surface,
+    emojiPanHeaderBg: a(c.surface, 0.95),
+    emojiIconFg: c['fg-subtle'],
+    emojiSubIconFgActive: c['fg-muted'],
+    stickerPreviewBg: a(c.bg, 0.7),
+    // Messages
+    historyOutIconFg: accent,
+    historyOutIconFgSelected: accent,
+    historySendingOutIconFg: c['fg-faint'],
+    historySendingInIconFg: c['fg-faint'],
+    historyCallArrowInFg: c.sage,
+    historyCallArrowInFgSelected: c.sage,
+    historyUnreadBarBg: c.surface,
+    historyUnreadBarFg: c.clay,
+    ...Object.fromEntries(
+      peers.flatMap((hue, i) => [
+        [`historyPeer${i + 1}NameFg`, hue],
+        [`historyPeer${i + 1}UserpicBg`, hue],
+        [`historyPeer${i + 1}UserpicBg2`, toward(hue, c.bg, 0.2)],
+      ]),
+    ),
+    ...Object.fromEntries(
+      [c.red, c.sage, c.ochre, c.sky, c.lavender, c.rose, c.clay].map((hue, i) => [
+        // Telegram has no settingsIconBg7.
+        `settingsIconBg${i < 6 ? i + 1 : 8}`,
+        hue,
+      ]),
+    ),
+    settingsIconBgArchive: c['fg-faint'],
+    settingsIconFg: c.bg,
+    historyScrollBarBg: a(c.fg, 0.25),
+    historyScrollBarBgOver: a(c.fg, 0.4),
+    historyScrollBg: a(c.fg, 0.08),
+    historyScrollBgOver: a(c.fg, 0.14),
+    msgInBg,
+    msgInBgSelected: toward(msgInBg, accent, 0.2),
+    msgOutBg,
+    msgOutBgSelected: toward(msgOutBg, accent, 0.2),
+    msgSelectOverlay: a(accent, 0.2),
+    msgStickerOverlay: a(accent, 0.4),
+    msgOutServiceFg: accent,
+    msgOutServiceFgSelected: accent,
+    msgInShadow: shadow,
+    msgInShadowSelected: shadow,
+    msgOutShadow: shadow,
+    msgOutShadowSelected: shadow,
+    msgInDateFg: c['fg-subtle'],
+    msgInDateFgSelected: c['fg-subtle'],
+    msgOutDateFg: c['fg-subtle'],
+    msgOutDateFgSelected: c['fg-subtle'],
+    // Service messages (dates, "joined the group") sit on the chat background.
+    msgServiceFg: c['fg-muted'],
+    msgServiceBg: c.surface,
+    msgServiceBgSelected: c['surface-active'],
+    msgImgReplyBarColor: '#ffffff',
+    msgDateImgFg: '#ffffff',
+    msgDateImgBgSelected: a(accent, 0.5),
+    msgOutReplyBarColor: accent,
+    msgOutReplyBarSelColor: accent,
+    msgInMonoFg: c.clay,
+    msgOutMonoFg: c.clay,
+    msgFileThumbLinkOutFg: accent,
+    msgFileThumbLinkOutFgSelected: accent,
+    msgFileInBgOver: accentOver,
+    msgFileInBgSelected: accentOver,
+    msgFileOutBg: accent,
+    msgFileOutBgSelected: accentOver,
+    ...Object.fromEntries(
+      files.flatMap((hue, i) => [
+        [`msgFile${i + 1}Bg`, hue],
+        [`msgFile${i + 1}BgDark`, fileDark(hue)],
+        [`msgFile${i + 1}BgOver`, fileDark(hue)],
+        [`msgFile${i + 1}BgSelected`, fileDark(hue)],
+      ]),
+    ),
+    msgWaveformInActiveSelected: accent,
+    msgWaveformInInactive: c.border,
+    msgWaveformInInactiveSelected: c.border,
+    msgWaveformOutActive: accent,
+    msgWaveformOutActiveSelected: accent,
+    msgWaveformOutInactive: msgOutAccentSoft,
+    msgWaveformOutInactiveSelected: msgOutAccentSoft,
+    toastBg: a(toast['surface-active'], 0.95),
+    toastFg: toast.fg,
+    // Compose area
+    historyComposeAreaBg: c['bg-subtle'],
+    historyComposeAreaFgService: c['fg-subtle'],
+    mapPointDrop: c.red,
+    overviewPhotoSelectOverlay: a(accent, 0.2),
+    profileStatusFgOver: c['fg-subtle'],
+    notificationsBoxScreenBg: accent,
+    notificationSampleCloseFg: c['fg-faint'],
+    notificationSampleTextFg: c['fg-faint'],
+    notificationSampleNameFg: c['fg-subtle'],
+    mediaPlayerDisabledFg: c['fg-disabled'],
+    mediaviewFileRedCornerFg: c.red,
+    mediaviewFileYellowCornerFg: c.ochre,
+    mediaviewFileGreenCornerFg: c.sage,
+    mediaviewFileBlueCornerFg: c.sky,
+    callBarBg: accent,
+    callBarFg: onAccent,
+    callBarMuteRipple: accentRipple,
+    spellUnderline: a(c.red, 0.55),
+    currencyFg: accent,
+    rankAdminFg: c.sage,
+    rankOwnerFg: c.lavender,
+  }
+}
+
+function telegramPalette({ variant }) {
+  const lines = Object.entries(telegramColors({ variant })).map(
+    ([key, value]) => `${key}: ${value.toLowerCase()};`,
+  )
+  return [
+    `// ${NAMES[variant]} for Telegram Desktop. Generated by scripts/build.mjs; edit palette/tokens.json instead.`,
+    ...lines,
+    '',
+  ].join('\n')
+}
+
+// The chat background is a plain tile in the variant's bg color.
+function telegramTheme({ variant }) {
+  const bg = channels(VARIANTS[variant].bg)
+  return zip([
+    { name: 'colors.tdesktop-theme', data: Buffer.from(telegramPalette({ variant })) },
+    { name: 'tiled.png', data: png({ size: 64, colorAt: () => bg }) },
+  ])
+}
+
+function buildTelegram() {
+  return VARIANT_ORDER.map((variant) =>
+    write({ path: join(ROOT, 'telegram', `gh44-${variant}.tdesktop-theme`), content: telegramTheme({ variant }) }),
+  )
+}
+
 // ---------------------------------------------------------------- Linear
 
 // sRGB hex to CSS lch() (CIE LCH, D50), the color space Linear's theme generator uses.
@@ -745,32 +1097,13 @@ function chromeIcon({ variant }) {
   const c = VARIANTS[variant]
   const size = 128
   const [bg, dot] = [channels(c.bg), channels(c.clay)]
-  const row = (y) => {
-    const pixels = Array.from({ length: size }, (_, x) => {
+  return png({
+    size,
+    colorAt: (x, y) => {
       const isDot = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) < size * 0.3
       return isDot ? dot : bg
-    })
-    return Buffer.from([0, ...pixels.flat()])
-  }
-  const raw = Buffer.concat(Array.from({ length: size }, (_, y) => row(y)))
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data])
-    const length = Buffer.alloc(4)
-    length.writeUInt32BE(data.length)
-    const crc = Buffer.alloc(4)
-    crc.writeUInt32BE(crc32(body))
-    return Buffer.concat([length, body, crc])
-  }
-  const header = Buffer.alloc(13)
-  header.writeUInt32BE(size, 0)
-  header.writeUInt32BE(size, 4)
-  header.set([8, 2, 0, 0, 0], 8)
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
-  ])
+    },
+  })
 }
 
 function buildChrome() {
@@ -1434,7 +1767,7 @@ function buildShadcn() {
   ]
 }
 
-const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildSlack(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
+const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildSlack(), ...buildTelegram(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
 const swatches = buildSwatches()
 for (const path of built) console.log('built', relative(ROOT, path))
 console.log('built', swatches.length, 'swatches in palette/swatches')
