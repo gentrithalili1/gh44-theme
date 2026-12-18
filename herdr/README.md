@@ -17,7 +17,7 @@
 
 Agent states come from `states` in [`palette/tokens.json`](../palette/tokens.json):
 `working` sky, `blocked` red, `done` sage, `idle` fg-subtle. The theme also sets
-`needs_you` (ochre) and `error` (red), which Herdr leaves for mods to read from `theme()`.
+`needs_you` (ochre) and `closed` (fg-subtle), which Herdr leaves for mods to read from `theme()`.
 Actions (`accent`, `solid`) use the primary role, lavender.
 
 ## Code colors

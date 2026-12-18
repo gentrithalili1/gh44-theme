@@ -71,12 +71,16 @@ hue or a neutral, so states add no colors.
 | `working`   | `sky`       | `--gh44-state-working`, `-solid`, `-subtle` |
 | `needs-you` | `ochre`     | `--gh44-state-needs-you`, ...               |
 | `blocked`   | `red`       | `--gh44-state-blocked`, ...                 |
-| `error`     | `red`       | `--gh44-state-error`, ...                   |
 | `done`      | `sage`      | `--gh44-state-done`, ...                    |
 | `idle`      | `fg-subtle` | `--gh44-state-idle`                         |
+| `closed`    | `fg-subtle` | `--gh44-state-closed`                       |
 
-Ochre means "needs you" and nothing else. Show a state with a glyph as well as its
-color: `blocked` and `error` share red, and `idle` is a neutral.
+- In agent UI, ochre means "needs you" and nothing else. Outside it, `warning` is still ochre.
+- Errors and failed runs are `blocked`.
+- Show a state with a glyph as well as its color: `idle` and `closed` share a neutral.
+- Contrast: state text passes AA on `bg` in both variants. In light, it drops to
+  3.8 to 4.5 on `surface` and on its own `-subtle`, so keep small light-mode state
+  text on `bg`. A `-subtle` badge takes `fg` text (9.9 or more), not the state color.
 
 ## Scales
 
@@ -89,4 +93,4 @@ color: `blocked` and `error` share red, and `idle` is a neutral.
 | Radius | `sm` 0.25rem, `md` 0.375rem, `lg` 0.5rem                 | `--gh44-radius-*`; `--gh44-radius` is `lg`         |
 | Motion | `fast` 120, `base` 180, `slow` 260 (ms), one easing      | `--gh44-motion-duration-*`, `--gh44-motion-easing` |
 
-With `prefers-reduced-motion: reduce`, every duration is `0ms`.
+With `prefers-reduced-motion: reduce`, every duration is `0.01ms`, so `transitionend` still fires.

@@ -38,9 +38,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --gh44-motion-duration-fast: 0ms;
-    --gh44-motion-duration-base: 0ms;
-    --gh44-motion-duration-slow: 0ms;
+    --gh44-motion-duration-fast: 0.01ms;
+    --gh44-motion-duration-base: 0.01ms;
+    --gh44-motion-duration-slow: 0.01ms;
   }
 }
 
@@ -115,13 +115,11 @@
   --gh44-state-blocked: var(--gh44-red);
   --gh44-state-blocked-solid: var(--gh44-red-solid);
   --gh44-state-blocked-subtle: var(--gh44-red-subtle);
-  --gh44-state-error: var(--gh44-red);
-  --gh44-state-error-solid: var(--gh44-red-solid);
-  --gh44-state-error-subtle: var(--gh44-red-subtle);
   --gh44-state-done: var(--gh44-sage);
   --gh44-state-done-solid: var(--gh44-sage-solid);
   --gh44-state-done-subtle: var(--gh44-sage-subtle);
   --gh44-state-idle: var(--gh44-fg-subtle);
+  --gh44-state-closed: var(--gh44-fg-subtle);
 }
 
 .dark,
@@ -194,13 +192,11 @@
   --gh44-state-blocked: var(--gh44-red);
   --gh44-state-blocked-solid: var(--gh44-red-solid);
   --gh44-state-blocked-subtle: var(--gh44-red-subtle);
-  --gh44-state-error: var(--gh44-red);
-  --gh44-state-error-solid: var(--gh44-red-solid);
-  --gh44-state-error-subtle: var(--gh44-red-subtle);
   --gh44-state-done: var(--gh44-sage);
   --gh44-state-done-solid: var(--gh44-sage-solid);
   --gh44-state-done-subtle: var(--gh44-sage-subtle);
   --gh44-state-idle: var(--gh44-fg-subtle);
+  --gh44-state-closed: var(--gh44-fg-subtle);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -244,7 +240,7 @@
     --gh44-red: #FD5D62;
     --gh44-red-solid: #D30A15;
     --gh44-red-subtle: #D30A154D;
-  
+
     --gh44-primary: var(--gh44-lavender);
     --gh44-primary-solid: var(--gh44-lavender-solid);
     --gh44-primary-subtle: var(--gh44-lavender-subtle);
@@ -263,7 +259,7 @@
     --gh44-info: var(--gh44-sky);
     --gh44-info-solid: var(--gh44-sky-solid);
     --gh44-info-subtle: var(--gh44-sky-subtle);
-  
+
     --gh44-state-working: var(--gh44-sky);
     --gh44-state-working-solid: var(--gh44-sky-solid);
     --gh44-state-working-subtle: var(--gh44-sky-subtle);
@@ -273,12 +269,10 @@
     --gh44-state-blocked: var(--gh44-red);
     --gh44-state-blocked-solid: var(--gh44-red-solid);
     --gh44-state-blocked-subtle: var(--gh44-red-subtle);
-    --gh44-state-error: var(--gh44-red);
-    --gh44-state-error-solid: var(--gh44-red-solid);
-    --gh44-state-error-subtle: var(--gh44-red-subtle);
     --gh44-state-done: var(--gh44-sage);
     --gh44-state-done-solid: var(--gh44-sage-solid);
     --gh44-state-done-subtle: var(--gh44-sage-subtle);
     --gh44-state-idle: var(--gh44-fg-subtle);
+    --gh44-state-closed: var(--gh44-fg-subtle);
   }
 }

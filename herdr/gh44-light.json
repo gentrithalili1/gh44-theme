@@ -40,9 +40,9 @@
     "working": "#0A6BA3",
     "needs_you": "#916913",
     "blocked": "#D30A15",
-    "error": "#D30A15",
     "done": "#4C7B1D",
     "idle": "#6E6A66",
+    "closed": "#6E6A66",
     "unknown": "#A39C94"
   }
 }
