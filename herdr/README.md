@@ -13,6 +13,13 @@
    in `~/.config/herdr-app/settings.json`.
 3. For the font, install Lilex from [`fonts/`](../fonts/) and pick it in **Settings**.
 
+## Agent states
+
+Agent states come from `states` in [`palette/tokens.json`](../palette/tokens.json):
+`working` sky, `blocked` red, `done` sage, `idle` fg-subtle. The theme also sets
+`needs_you` (ochre) and `error` (red), which Herdr leaves for mods to read from `theme()`.
+Actions (`accent`, `solid`) use the primary role, lavender.
+
 ## Code colors
 
 Herdr's Files panel colors code from terminal colors. To use the same code colors as Zed,

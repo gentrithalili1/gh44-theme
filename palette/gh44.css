@@ -8,6 +8,40 @@
   --gh44-font-sans: "IBM Plex Sans", "IBM Plex Sans Var", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --gh44-font-mono: Lilex, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --gh44-radius: 0.5rem;
+
+  --gh44-type-size-xs: 11px;
+  --gh44-type-size-sm: 12px;
+  --gh44-type-size-base: 13px;
+  --gh44-type-size-md: 15px;
+  --gh44-type-size-lg: 18px;
+  --gh44-type-line-base: 1.5;
+  --gh44-type-line-prose: 1.55;
+  --gh44-type-weight-regular: 400;
+  --gh44-type-weight-medium: 500;
+  --gh44-type-weight-semibold: 600;
+  --gh44-space-1: 2px;
+  --gh44-space-2: 4px;
+  --gh44-space-3: 6px;
+  --gh44-space-4: 8px;
+  --gh44-space-5: 12px;
+  --gh44-space-6: 16px;
+  --gh44-space-7: 24px;
+  --gh44-space-8: 32px;
+  --gh44-radius-sm: 0.25rem;
+  --gh44-radius-md: 0.375rem;
+  --gh44-radius-lg: 0.5rem;
+  --gh44-motion-duration-fast: 120ms;
+  --gh44-motion-duration-base: 180ms;
+  --gh44-motion-duration-slow: 260ms;
+  --gh44-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gh44-motion-duration-fast: 0ms;
+    --gh44-motion-duration-base: 0ms;
+    --gh44-motion-duration-slow: 0ms;
+  }
 }
 
 :root,
@@ -71,6 +105,23 @@
   --gh44-info: var(--gh44-sky);
   --gh44-info-solid: var(--gh44-sky-solid);
   --gh44-info-subtle: var(--gh44-sky-subtle);
+
+  --gh44-state-working: var(--gh44-sky);
+  --gh44-state-working-solid: var(--gh44-sky-solid);
+  --gh44-state-working-subtle: var(--gh44-sky-subtle);
+  --gh44-state-needs-you: var(--gh44-ochre);
+  --gh44-state-needs-you-solid: var(--gh44-ochre-solid);
+  --gh44-state-needs-you-subtle: var(--gh44-ochre-subtle);
+  --gh44-state-blocked: var(--gh44-red);
+  --gh44-state-blocked-solid: var(--gh44-red-solid);
+  --gh44-state-blocked-subtle: var(--gh44-red-subtle);
+  --gh44-state-error: var(--gh44-red);
+  --gh44-state-error-solid: var(--gh44-red-solid);
+  --gh44-state-error-subtle: var(--gh44-red-subtle);
+  --gh44-state-done: var(--gh44-sage);
+  --gh44-state-done-solid: var(--gh44-sage-solid);
+  --gh44-state-done-subtle: var(--gh44-sage-subtle);
+  --gh44-state-idle: var(--gh44-fg-subtle);
 }
 
 .dark,
@@ -133,6 +184,23 @@
   --gh44-info: var(--gh44-sky);
   --gh44-info-solid: var(--gh44-sky-solid);
   --gh44-info-subtle: var(--gh44-sky-subtle);
+
+  --gh44-state-working: var(--gh44-sky);
+  --gh44-state-working-solid: var(--gh44-sky-solid);
+  --gh44-state-working-subtle: var(--gh44-sky-subtle);
+  --gh44-state-needs-you: var(--gh44-ochre);
+  --gh44-state-needs-you-solid: var(--gh44-ochre-solid);
+  --gh44-state-needs-you-subtle: var(--gh44-ochre-subtle);
+  --gh44-state-blocked: var(--gh44-red);
+  --gh44-state-blocked-solid: var(--gh44-red-solid);
+  --gh44-state-blocked-subtle: var(--gh44-red-subtle);
+  --gh44-state-error: var(--gh44-red);
+  --gh44-state-error-solid: var(--gh44-red-solid);
+  --gh44-state-error-subtle: var(--gh44-red-subtle);
+  --gh44-state-done: var(--gh44-sage);
+  --gh44-state-done-solid: var(--gh44-sage-solid);
+  --gh44-state-done-subtle: var(--gh44-sage-subtle);
+  --gh44-state-idle: var(--gh44-fg-subtle);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -195,5 +263,22 @@
     --gh44-info: var(--gh44-sky);
     --gh44-info-solid: var(--gh44-sky-solid);
     --gh44-info-subtle: var(--gh44-sky-subtle);
+  
+    --gh44-state-working: var(--gh44-sky);
+    --gh44-state-working-solid: var(--gh44-sky-solid);
+    --gh44-state-working-subtle: var(--gh44-sky-subtle);
+    --gh44-state-needs-you: var(--gh44-ochre);
+    --gh44-state-needs-you-solid: var(--gh44-ochre-solid);
+    --gh44-state-needs-you-subtle: var(--gh44-ochre-subtle);
+    --gh44-state-blocked: var(--gh44-red);
+    --gh44-state-blocked-solid: var(--gh44-red-solid);
+    --gh44-state-blocked-subtle: var(--gh44-red-subtle);
+    --gh44-state-error: var(--gh44-red);
+    --gh44-state-error-solid: var(--gh44-red-solid);
+    --gh44-state-error-subtle: var(--gh44-red-subtle);
+    --gh44-state-done: var(--gh44-sage);
+    --gh44-state-done-solid: var(--gh44-sage-solid);
+    --gh44-state-done-subtle: var(--gh44-sage-subtle);
+    --gh44-state-idle: var(--gh44-fg-subtle);
   }
 }

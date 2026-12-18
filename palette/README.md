@@ -60,3 +60,33 @@ with `--gh44-on-solid` text, and `--gh44-sage-subtle` for tinted backgrounds.
 | `lavender` | ![lavender dark](swatches/dark/lavender.svg) `#C1A0F4` | ![lavender light](swatches/light/lavender.svg) `#744DB8` |
 | `rose`     | ![rose dark](swatches/dark/rose.svg) `#F08BA2`         | ![rose light](swatches/light/rose.svg) `#B73A68`         |
 | `red`      | ![red dark](swatches/dark/red.svg) `#FD5D62`           | ![red light](swatches/light/red.svg) `#D30A15`           |
+
+## Agent states
+
+`states` in `tokens.json` names a color for each agent state. Each one points at a
+hue or a neutral, so states add no colors.
+
+| State       | Color       | CSS                                         |
+| ----------- | ----------- | ------------------------------------------- |
+| `working`   | `sky`       | `--gh44-state-working`, `-solid`, `-subtle` |
+| `needs-you` | `ochre`     | `--gh44-state-needs-you`, ...               |
+| `blocked`   | `red`       | `--gh44-state-blocked`, ...                 |
+| `error`     | `red`       | `--gh44-state-error`, ...                   |
+| `done`      | `sage`      | `--gh44-state-done`, ...                    |
+| `idle`      | `fg-subtle` | `--gh44-state-idle`                         |
+
+Ochre means "needs you" and nothing else. Show a state with a glyph as well as its
+color: `blocked` and `error` share red, and `idle` is a neutral.
+
+## Scales
+
+| Scale  | Tokens                                                   | CSS                                                |
+| ------ | -------------------------------------------------------- | -------------------------------------------------- |
+| Type   | sizes `xs` 11, `sm` 12, `base` 13, `md` 15, `lg` 18 (px) | `--gh44-type-size-*`                               |
+|        | line heights `base` 1.5, `prose` 1.55                    | `--gh44-type-line-*`                               |
+|        | weights `regular` 400, `medium` 500, `semibold` 600      | `--gh44-type-weight-*`                             |
+| Space  | `1` to `8`: 2, 4, 6, 8, 12, 16, 24, 32 (px)              | `--gh44-space-*`                                   |
+| Radius | `sm` 0.25rem, `md` 0.375rem, `lg` 0.5rem                 | `--gh44-radius-*`; `--gh44-radius` is `lg`         |
+| Motion | `fast` 120, `base` 180, `slow` 260 (ms), one easing      | `--gh44-motion-duration-*`, `--gh44-motion-easing` |
+
+With `prefers-reduced-motion: reduce`, every duration is `0ms`.
