@@ -461,6 +461,102 @@ function buildHerdr() {
   ]
 }
 
+// ---------------------------------------------------------------- Claude Code
+
+// Claude Code reads ~/.claude/themes/<slug>.json: a built-in base plus color overrides.
+// It has no alpha, so tints are mixed into the terminal background from Warp and Herdr.
+function claudeCodeTheme({ variant }) {
+  const c = VARIANTS[variant]
+  const terminalBg = variant === 'dark' ? c.bg : c['bg-subtle']
+  const tint = (color, amount) => mix({ from: terminalBg, to: color, amount })
+  const shimmer = (color) => mix({ from: color, to: '#FFFFFF', amount: 0.25 })
+  const withShimmer = (key, color) => ({ [key]: color, [`${key}Shimmer`]: shimmer(color) })
+
+  const named = {
+    red: c.red,
+    orange: c.clay,
+    yellow: c.ochre,
+    green: c.sage,
+    cyan: c.seafoam,
+    blue: c.sky,
+    purple: c.lavender,
+    pink: c.rose,
+  }
+  const rainbow = {
+    red: c.red,
+    orange: c.clay,
+    yellow: c.ochre,
+    green: c.sage,
+    blue: c.sky,
+    indigo: mix({ from: c.sky, to: c.lavender, amount: 0.5 }),
+    violet: c.lavender,
+  }
+
+  return {
+    name: NAMES[variant],
+    base: variant,
+    overrides: {
+      ...withShimmer('claude', c.clay),
+      text: c.fg,
+      inverseText: c.bg,
+      ...withShimmer('inactive', c['fg-subtle']),
+      subtle: c['fg-faint'],
+      suggestion: c.sky,
+      ...withShimmer('permission', c.sky),
+      remember: c.ochre,
+
+      success: c.sage,
+      error: c.red,
+      ...withShimmer('warning', c.ochre),
+      merged: c.lavender,
+
+      ...withShimmer('promptBorder', c.clay),
+      planMode: c.lavender,
+      autoAccept: c.sage,
+      bashBorder: c.rose,
+      ide: c.sky,
+      ...withShimmer('fastMode', c.clay),
+      effortUltra: c.lavender,
+
+      diffAdded: tint(c.sage, 0.12),
+      diffRemoved: tint(c.red, 0.12),
+      diffAddedDimmed: tint(c.sage, 0.06),
+      diffRemovedDimmed: tint(c.red, 0.06),
+      diffAddedWord: tint(c.sage, 0.25),
+      diffRemovedWord: tint(c.red, 0.25),
+
+      userMessageBackground: c.surface,
+      userMessageBackgroundHover: c['surface-hover'],
+      bashMessageBackgroundColor: c.surface,
+      memoryBackgroundColor: c.surface,
+      selectionBg: c['surface-active'],
+      composerSidebarBackground: variant === 'dark' ? c['bg-subtle'] : c.bg,
+
+      rate_limit_fill: c.clay,
+      rate_limit_empty: c.border,
+      briefLabelYou: c.sky,
+      briefLabelClaude: c.clay,
+
+      ...Object.fromEntries(Object.entries(named).map(([key, color]) => [`${key}_FOR_SUBAGENTS_ONLY`, color])),
+      ...Object.fromEntries(
+        Object.entries(rainbow).flatMap(([key, color]) => [
+          [`rainbow_${key}`, color],
+          [`rainbow_${key}_shimmer`, shimmer(color)],
+        ]),
+      ),
+    },
+  }
+}
+
+function buildClaudeCode() {
+  return VARIANT_ORDER.map((variant) =>
+    write({
+      path: join(ROOT, 'claude-code', `gh44-${variant}.json`),
+      content: JSON.stringify(claudeCodeTheme({ variant }), null, 2) + '\n',
+    }),
+  )
+}
+
 // ---------------------------------------------------------------- Orca
 
 // Orca loads themes from a plugin: a manifest, app themes and terminal palettes.
@@ -1577,7 +1673,7 @@ function buildShadcn() {
   ]
 }
 
-const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildOrca(), ...buildSlack(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
+const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildClaudeCode(), ...buildOrca(), ...buildSlack(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
 const swatches = buildSwatches()
 for (const path of built) console.log('built', relative(ROOT, path))
 console.log('built', swatches.length, 'swatches in palette/swatches')
