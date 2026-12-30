@@ -25,7 +25,7 @@
     "--sidebar": "#17181C",
     "--sidebar-border": "#33353B",
     "--worktree-sidebar-active": "#2B2D33",
-    "--worktree-sidebar-active-border": "#33353B",
+    "--worktree-sidebar-active-border": "#55585F",
     "--worktree-sidebar-section-divider": "#33353B",
     "--tab-bar": "#17181C",
     "--tab-active": "#2B2D33",
@@ -50,6 +50,22 @@
   "tokenColors": [
     {
       "scope": [
+        "text",
+        "constant",
+        "variable",
+        "variable.parameter",
+        "variable.other.constant",
+        "meta.object-literal.key",
+        "support.type.property-name",
+        "entity.other.attribute-name"
+      ],
+      "settings": {
+        "foreground": "#CCCED3",
+        "fontStyle": ""
+      }
+    },
+    {
+      "scope": [
         "comment",
         "punctuation.definition.comment",
         "markup.quote"
@@ -64,7 +80,8 @@
         "string",
         "punctuation.definition.string",
         "markup.inline.raw",
-        "markup.inserted"
+        "markup.inserted",
+        "markup.underline.link"
       ],
       "settings": {
         "foreground": "#9EBF7A",
@@ -84,25 +101,11 @@
         "support.variable.property",
         "punctuation.definition.template-expression",
         "punctuation.decorator",
-        "markup.deleted"
+        "markup.deleted",
+        "punctuation.section.embedded"
       ],
       "settings": {
         "foreground": "#F08BA2",
-        "fontStyle": ""
-      }
-    },
-    {
-      "scope": [
-        "constant",
-        "variable",
-        "variable.parameter",
-        "variable.other.constant",
-        "meta.object-literal.key",
-        "support.type.property-name",
-        "entity.other.attribute-name"
-      ],
-      "settings": {
-        "foreground": "#CCCED3",
         "fontStyle": ""
       }
     },
@@ -116,7 +119,9 @@
         "support.type.primitive",
         "entity.name.tag",
         "entity.other.attribute-name.class",
-        "entity.other.attribute-name.id"
+        "entity.other.attribute-name.id",
+        "punctuation.definition.list",
+        "support.variable"
       ],
       "settings": {
         "foreground": "#C59172",
@@ -140,6 +145,7 @@
         "entity.name.function",
         "support.function",
         "entity.other.attribute-name.pseudo",
+        "meta.decorator",
         "entity.other.attribute-name.pseudo-class",
         "entity.other.attribute-name.pseudo-element"
       ],
@@ -153,7 +159,7 @@
         "entity.name.type",
         "support.type",
         "support.class",
-        "markup.underline.link"
+        "string.other.link"
       ],
       "settings": {
         "foreground": "#C1A0F4",
@@ -165,7 +171,8 @@
         "entity.name.type.class",
         "entity.name.class",
         "entity.other.inherited-class",
-        "support.class.component"
+        "support.class.component",
+        "entity.name.tag.component"
       ],
       "settings": {
         "foreground": "#5CB8A2",

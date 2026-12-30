@@ -84,8 +84,8 @@ function codeColors({ variant }) {
 }
 
 // TextMate scopes shared by Linear and Orca, colored like Zed.
-// Scopes match by prefix, like editor themes. Later, longer prefixes win, so keep
-// each one after the shorter prefix it refines. Each entry is [TextMate scope prefix, Zed scope].
+// Linear matches them as plain prefixes, Orca by whole scope segments. Later, longer scopes win,
+// so keep each one after the shorter scope it refines. Each entry is [TextMate scope, Zed scope].
 const TEXTMATE_SCOPES = [
   ['comment', 'comment'],
   ['string', 'string'],
@@ -565,7 +565,19 @@ const ORCA_MINIMUM = '1.4.246'
 const ORCA_REPOSITORY = 'https://github.com/gentrithalili1/gh44-theme'
 // Orca matches whole scope segments, so the shared `pseudo` prefix needs its full names.
 const ORCA_SCOPES = [
-  ...TEXTMATE_SCOPES,
+  // Text without a scope of its own, like Markdown prose.
+  ['text', 'primary'],
+  // Orca uses this scope for link URLs only. Repeating a scope doesn't override it, so drop the shared one.
+  ...TEXTMATE_SCOPES.filter(([scope]) => scope !== 'markup.underline.link'),
+  ['markup.underline.link', 'link_uri'],
+  ['string.other.link', 'link_text'],
+  ['punctuation.definition.list', 'punctuation.list_marker'],
+  // `${}` and type punctuation in JavaScript and TypeScript.
+  ['punctuation.section.embedded', 'punctuation.special'],
+  ['entity.name.tag.component', 'tag.component'],
+  // Decorators and `self` in Python.
+  ['meta.decorator', 'function'],
+  ['support.variable', 'variable.special'],
   ['entity.other.attribute-name.pseudo-class', 'selector.pseudo'],
   ['entity.other.attribute-name.pseudo-element', 'selector.pseudo'],
 ]
@@ -598,7 +610,8 @@ function orcaTheme({ variant }) {
     secondary: c['surface-active'],
     muted: c.surface,
     'muted-foreground': c['fg-muted'],
-    accent: c['surface-active'],
+    // Also the editor's current line, where light code colors need a lighter fill.
+    accent: isDark ? c['surface-active'] : c['surface-hover'],
     border: c.border,
     // Panels sit close to the background, so floating edges, inputs and splits use a stronger line.
     'floating-border': c['fg-disabled'],
@@ -612,7 +625,7 @@ function orcaTheme({ variant }) {
     sidebar: c['bg-subtle'],
     'sidebar-border': c.border,
     'worktree-sidebar-active': c['surface-active'],
-    'worktree-sidebar-active-border': c.border,
+    'worktree-sidebar-active-border': c['fg-disabled'],
     'worktree-sidebar-section-divider': c.border,
     'tab-bar': c['bg-subtle'],
     'tab-active': c['surface-active'],
@@ -684,6 +697,14 @@ function orcaManifest() {
   }
 }
 
+function orcaReadme() {
+  const path = join(ROOT, 'orca', 'README.md')
+  const readme = readFileSync(path, 'utf8')
+  const pattern = /Needs Orca \S+ or later/
+  if (!pattern.test(readme)) throw new Error('orca/README.md: no minimum Orca version')
+  return write({ path, content: readme.replace(pattern, `Needs Orca ${ORCA_MINIMUM} or later`) })
+}
+
 function buildOrca() {
   const writeJson = ({ path, data }) =>
     write({ path: join(ROOT, 'orca', path), content: JSON.stringify(data, null, 2) + '\n' })
@@ -693,6 +714,7 @@ function buildOrca() {
       writeJson({ path: `themes/gh44-${variant}.json`, data: orcaTheme({ variant }) }),
       writeJson({ path: `terminal/gh44-${variant}.json`, data: orcaTerminal({ variant }) }),
     ]),
+    orcaReadme(),
   ]
 }
 
