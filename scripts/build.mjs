@@ -83,6 +83,69 @@ function codeColors({ variant }) {
   }
 }
 
+// TextMate scopes shared by Linear and Orca, colored like Zed.
+// Scopes match by prefix, like editor themes. Later, longer prefixes win, so keep
+// each one after the shorter prefix it refines. Each entry is [TextMate scope prefix, Zed scope].
+const TEXTMATE_SCOPES = [
+  ['comment', 'comment'],
+  ['string', 'string'],
+  ['string.regexp', 'string.regex'],
+  ['constant', 'constant'],
+  ['constant.numeric', 'number'],
+  ['constant.language', 'boolean'],
+  ['constant.character.escape', 'string.escape'],
+  ['keyword', 'keyword'],
+  ['keyword.operator', 'operator'],
+  // new, typeof, instanceof, keyof, in, of, void and delete: operators to TextMate, keywords to Zed.
+  ['keyword.operator.new', 'keyword'],
+  ['keyword.operator.expression', 'keyword'],
+  // Type punctuation: `:` in annotations, `?` on optional members, `|` and `&` in unions.
+  ['keyword.operator.type', 'punctuation.special'],
+  ['keyword.operator.optional', 'punctuation.special'],
+  ['storage', 'keyword'],
+  ['storage.type.function.arrow', 'operator'],
+  ['variable', 'variable'],
+  ['variable.parameter', 'variable.parameter'],
+  ['variable.language', 'variable.special'],
+  ['variable.other.property', 'property.access'],
+  ['variable.other.object.property', 'property.access'],
+  // TextMate tags every const local this way; Zed only colors real constants.
+  ['variable.other.constant', 'variable'],
+  ['support.variable.property', 'property.access'],
+  ['meta.object-literal.key', 'property'],
+  ['meta.brace', 'punctuation.bracket'],
+  ['entity.name.function', 'function'],
+  ['support.function', 'function'],
+  ['entity.name.type', 'type'],
+  ['entity.name.type.class', 'type.class'],
+  ['entity.name.class', 'type.class'],
+  ['entity.other.inherited-class', 'type.class'],
+  ['support.type', 'type'],
+  ['support.type.primitive', 'type.builtin'],
+  ['support.type.property-name', 'property'],
+  ['support.class', 'type'],
+  ['entity.name.tag', 'tag'],
+  ['support.class.component', 'tag.component'],
+  ['entity.other.attribute-name', 'attribute'],
+  ['entity.other.attribute-name.class', 'selector'],
+  ['entity.other.attribute-name.id', 'selector'],
+  ['entity.other.attribute-name.pseudo', 'selector.pseudo'],
+  ['punctuation', 'punctuation'],
+  // Zed colors quotes with the string and `//` with the comment.
+  ['punctuation.definition.string', 'string'],
+  ['punctuation.definition.comment', 'comment'],
+  ['punctuation.definition.template-expression', 'punctuation.special'],
+  ['punctuation.decorator', 'punctuation.special'],
+  ['markup.heading', 'title'],
+  ['markup.bold', 'emphasis.strong'],
+  ['markup.italic', 'emphasis'],
+  ['markup.quote', 'comment'],
+  ['markup.underline.link', 'link_text'],
+  ['markup.inline.raw', 'string'],
+  ['markup.inserted', 'string'],
+  ['markup.deleted', 'boolean'],
+]
+
 // ---------------------------------------------------------------- Zed
 
 function style(color, { isItalic = false, isBold = false } = {}) {
@@ -398,6 +461,145 @@ function buildHerdr() {
   ]
 }
 
+// ---------------------------------------------------------------- Orca
+
+// Orca loads themes from a plugin: a manifest, app themes and terminal palettes.
+// It drops text colors under 4.5:1 and git colors under 3:1, so ignored files use fg-subtle.
+const ORCA_MINIMUM = '1.4.246'
+const ORCA_REPOSITORY = 'https://github.com/gentrithalili1/gh44-theme'
+// Orca matches whole scope segments, so the shared `pseudo` prefix needs its full names.
+const ORCA_SCOPES = [
+  ...TEXTMATE_SCOPES,
+  ['entity.other.attribute-name.pseudo-class', 'selector.pseudo'],
+  ['entity.other.attribute-name.pseudo-element', 'selector.pseudo'],
+]
+
+function orcaTokenColors({ variant }) {
+  const { syntax } = zedTheme({ variant }).style
+  const scopesByStyle = Map.groupBy(ORCA_SCOPES, ([, name]) => {
+    const { color, font_style: fontStyle, font_weight: fontWeight } = syntax[name]
+    return JSON.stringify({ foreground: color, fontStyle: fontStyle ?? (fontWeight ? 'bold' : '') })
+  })
+  return [...scopesByStyle].map(([settings, scopes]) => ({
+    scope: scopes.map(([scope]) => scope),
+    settings: JSON.parse(settings),
+  }))
+}
+
+function orcaTheme({ variant }) {
+  const c = VARIANTS[variant]
+  const code = codeColors({ variant })
+  const isDark = variant === 'dark'
+  const tokens = {
+    background: c.bg,
+    foreground: c.fg,
+    'editor-surface': c.bg,
+    card: c['bg-subtle'],
+    popover: c.surface,
+    // Actions (buttons, links, focus) are blue, like Herdr's.
+    primary: c.sky,
+    'primary-foreground': c.bg,
+    secondary: c['surface-active'],
+    muted: c.surface,
+    'muted-foreground': c['fg-muted'],
+    accent: c['surface-active'],
+    border: c.border,
+    // Panels sit close to the background, so floating edges, inputs and splits use a stronger line.
+    'floating-border': c['fg-disabled'],
+    input: c['fg-disabled'],
+    ring: c.sky,
+    'chart-1': c.lavender,
+    'chart-2': c.sage,
+    'chart-3': c.sky,
+    'chart-4': c.ochre,
+    'chart-5': c.rose,
+    sidebar: c['bg-subtle'],
+    'sidebar-border': c.border,
+    'worktree-sidebar-active': c['surface-active'],
+    'worktree-sidebar-active-border': c.border,
+    'worktree-sidebar-section-divider': c.border,
+    'tab-bar': c['bg-subtle'],
+    'tab-active': c['surface-active'],
+    'split-divider': c['fg-disabled'],
+    'split-divider-hover': c.sky,
+    'text-link': c.sky,
+    'editor-selection': alpha({ color: c.clay, amount: isDark ? 0.24 : 0.2 }),
+    'diff-added': code.added,
+    'diff-added-background': code.addedLine,
+    'diff-added-emphasis': code.addedWord,
+    'diff-removed': code.deleted,
+    'diff-removed-background': code.deletedLine,
+    'diff-removed-emphasis': code.deletedWord,
+    'git-decoration-added': code.added,
+    'git-decoration-modified': code.modified,
+    'git-decoration-deleted': code.deleted,
+    'git-decoration-renamed': c.lavender,
+    'git-decoration-untracked': code.added,
+    'git-decoration-copied': c.lavender,
+    'git-decoration-ignored': c['fg-subtle'],
+  }
+  return {
+    schemaVersion: 1,
+    base: variant,
+    tokens: Object.fromEntries(Object.entries(tokens).map(([name, color]) => [`--${name}`, color])),
+    tokenColors: orcaTokenColors({ variant }),
+  }
+}
+
+function orcaTerminal({ variant }) {
+  const c = VARIANTS[variant]
+  const { normal, bright } = ansi({ variant })
+  const brightName = (key) => `bright${key[0].toUpperCase()}${key.slice(1)}`
+  return {
+    schemaVersion: 1,
+    mode: variant,
+    terminal: {
+      background: c.bg,
+      foreground: c.fg,
+      cursor: c.clay,
+      cursorAccent: c.bg,
+      selectionBackground: c['surface-active'],
+      ...normal,
+      ...Object.fromEntries(ANSI_ORDER.map((key) => [brightName(key), bright[key]])),
+    },
+  }
+}
+
+function orcaManifest() {
+  const entries = (folder) =>
+    VARIANT_ORDER.map((variant) => ({
+      id: `gh44-${variant}`,
+      title: NAMES[variant],
+      path: `${folder}/gh44-${variant}.json`,
+    }))
+  return {
+    $schema: 'https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json',
+    manifestVersion: 2,
+    execution: 'data',
+    id: TOKENS.name,
+    name: TOKENS.name,
+    version: TOKENS.version,
+    description: 'App, code and terminal colors in dark and light.',
+    author: { name: TOKENS.author },
+    repository: ORCA_REPOSITORY,
+    license: 'MIT',
+    engines: { orca: `>=${ORCA_MINIMUM}` },
+    contributes: { themes: entries('themes'), terminalThemes: entries('terminal') },
+  }
+}
+
+function buildOrca() {
+  const writeJson = ({ path, data }) =>
+    write({ path: join(ROOT, 'orca', path), content: JSON.stringify(data, null, 2) + '\n' })
+  return [
+    writeJson({ path: 'orca-plugin.json', data: orcaManifest() }),
+    ...VARIANT_ORDER.flatMap((variant) => [
+      writeJson({ path: `themes/gh44-${variant}.json`, data: orcaTheme({ variant }) }),
+      writeJson({ path: `terminal/gh44-${variant}.json`, data: orcaTerminal({ variant }) }),
+    ]),
+  ]
+}
+
 // ---------------------------------------------------------------- Slack
 
 // Slack's legacy theme format: 10 comma-separated colors.
@@ -466,67 +668,8 @@ function linearTheme({ variant }) {
 //   scope, like <span class="syntax-keyword-control-import">.
 // - Read-only <pre> blocks: spans with an inline color, like
 //   <span class="sx-14rh7hd" style="--x-color: #E394DC">.
-// Scopes match by prefix, like editor themes. Later, longer prefixes win, so keep
-// each one after the shorter prefix it refines. Each entry is [scope prefix, Zed scope].
-const LINEAR_SYNTAX_SCOPES = [
-  ['comment', 'comment'],
-  ['string', 'string'],
-  ['string-regexp', 'string.regex'],
-  ['constant', 'constant'],
-  ['constant-numeric', 'number'],
-  ['constant-language', 'boolean'],
-  ['constant-character-escape', 'string.escape'],
-  ['keyword', 'keyword'],
-  ['keyword-operator', 'operator'],
-  // new, typeof, instanceof, keyof, in, of, void and delete: operators to TextMate, keywords to Zed.
-  ['keyword-operator-new', 'keyword'],
-  ['keyword-operator-expression', 'keyword'],
-  // Type punctuation: `:` in annotations, `?` on optional members, `|` and `&` in unions.
-  ['keyword-operator-type', 'punctuation.special'],
-  ['keyword-operator-optional', 'punctuation.special'],
-  ['storage', 'keyword'],
-  ['storage-type-function-arrow', 'operator'],
-  ['variable', 'variable'],
-  ['variable-parameter', 'variable.parameter'],
-  ['variable-language', 'variable.special'],
-  ['variable-other-property', 'property.access'],
-  ['variable-other-object-property', 'property.access'],
-  // Linear tags every const local this way; Zed only colors real constants.
-  ['variable-other-constant', 'variable'],
-  ['support-variable-property', 'property.access'],
-  ['meta-object-literal-key', 'property'],
-  ['meta-brace', 'punctuation.bracket'],
-  ['entity-name-function', 'function'],
-  ['support-function', 'function'],
-  ['entity-name-type', 'type'],
-  ['entity-name-type-class', 'type.class'],
-  ['entity-name-class', 'type.class'],
-  ['entity-other-inherited-class', 'type.class'],
-  ['support-type', 'type'],
-  ['support-type-primitive', 'type.builtin'],
-  ['support-type-property-name', 'property'],
-  ['support-class', 'type'],
-  ['entity-name-tag', 'tag'],
-  ['support-class-component', 'tag.component'],
-  ['entity-other-attribute-name', 'attribute'],
-  ['entity-other-attribute-name-class', 'selector'],
-  ['entity-other-attribute-name-id', 'selector'],
-  ['entity-other-attribute-name-pseudo', 'selector.pseudo'],
-  ['punctuation', 'punctuation'],
-  // Zed colors quotes with the string and `//` with the comment.
-  ['punctuation-definition-string', 'string'],
-  ['punctuation-definition-comment', 'comment'],
-  ['punctuation-definition-template-expression', 'punctuation.special'],
-  ['punctuation-decorator', 'punctuation.special'],
-  ['markup-heading', 'title'],
-  ['markup-bold', 'emphasis.strong'],
-  ['markup-italic', 'emphasis'],
-  ['markup-quote', 'comment'],
-  ['markup-underline-link', 'link_text'],
-  ['markup-inline-raw', 'string'],
-  ['markup-inserted', 'string'],
-  ['markup-deleted', 'boolean'],
-]
+// Linear writes scopes as class names, with dashes for dots.
+const LINEAR_SYNTAX_SCOPES = TEXTMATE_SCOPES.map(([scope, name]) => [scope.replaceAll('.', '-'), name])
 // Diff viewer: the wrapper span (dotted underline) around symbols Linear can link to.
 const LINEAR_SYMBOL_LINK = 'sx-p9b3b8'
 // Linear gives some Zed categories one class, so these tell them apart by the
@@ -1434,7 +1577,7 @@ function buildShadcn() {
   ]
 }
 
-const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildSlack(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
+const built = [buildZed(), ...buildWarp(), ...buildHerdr(), ...buildOrca(), ...buildSlack(), ...buildLinear(), ...buildChrome(), ...buildGithub(), buildCss(), ...buildShadcn(), ...buildReadmeImages()]
 const swatches = buildSwatches()
 for (const path of built) console.log('built', relative(ROOT, path))
 console.log('built', swatches.length, 'swatches in palette/swatches')

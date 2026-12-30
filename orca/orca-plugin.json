@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "data",
+  "id": "gh44",
+  "name": "gh44",
+  "version": "1.1.0",
+  "description": "App, code and terminal colors in dark and light.",
+  "author": {
+    "name": "Gentrit Halili"
+  },
+  "repository": "https://github.com/gentrithalili1/gh44-theme",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "gh44-dark",
+        "title": "gh44 Dark",
+        "path": "themes/gh44-dark.json"
+      },
+      {
+        "id": "gh44-light",
+        "title": "gh44 Light",
+        "path": "themes/gh44-light.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "gh44-dark",
+        "title": "gh44 Dark",
+        "path": "terminal/gh44-dark.json"
+      },
+      {
+        "id": "gh44-light",
+        "title": "gh44 Light",
+        "path": "terminal/gh44-light.json"
+      }
+    ]
+  }
+}
