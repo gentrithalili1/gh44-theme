@@ -12,6 +12,7 @@
 | [Warp](warp/)               | Terminal theme                           |
 | [Herdr](herdr/)             | App theme, dark and light                |
 | [Claude Code](claude-code/) | CLI theme, dark and light                |
+| [Orca](orca/)               | App, code and terminal theme             |
 | [GitHub](github/)           | Userstyle for the interface and code     |
 | [Linear](linear/)           | Interface theme and code block userstyle |
 | [Slack](slack/)             | Sidebar theme                            |
